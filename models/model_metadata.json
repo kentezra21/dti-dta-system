@@ -1,0 +1,356 @@
+{
+  "model_type": "DTI",
+  "version": "v2",
+  "algorithm": "XGBoost",
+  "xgboost_version": "3.4.1",
+  "dataset": "Davis",
+  "default_threshold": 0.3,
+  "split": "warm (random, stratified)",
+  "n_train": 24044,
+  "n_test": 3006,
+  "imbalance_ratio": 11.01,
+  "best_iteration": 310,
+  "roc_auc": 0.9259,
+  "pr_auc": 0.6639,
+  "thresholds": {
+    "0.1": {
+      "precision": 0.3532,
+      "recall": 0.852,
+      "f1": 0.4994,
+      "accuracy": 0.858,
+      "flagged": 603,
+      "missed": 37
+    },
+    "0.2": {
+      "precision": 0.4582,
+      "recall": 0.768,
+      "f1": 0.574,
+      "accuracy": 0.9052,
+      "flagged": 419,
+      "missed": 58
+    },
+    "0.3": {
+      "precision": 0.5351,
+      "recall": 0.732,
+      "f1": 0.6182,
+      "accuracy": 0.9248,
+      "flagged": 342,
+      "missed": 67
+    },
+    "0.4": {
+      "precision": 0.5839,
+      "recall": 0.724,
+      "f1": 0.6464,
+      "accuracy": 0.9341,
+      "flagged": 310,
+      "missed": 69
+    },
+    "0.5": {
+      "precision": 0.6183,
+      "recall": 0.648,
+      "f1": 0.6328,
+      "accuracy": 0.9375,
+      "flagged": 262,
+      "missed": 88
+    },
+    "0.6": {
+      "precision": 0.6804,
+      "recall": 0.596,
+      "f1": 0.6354,
+      "accuracy": 0.9431,
+      "flagged": 219,
+      "missed": 101
+    },
+    "0.7": {
+      "precision": 0.7026,
+      "recall": 0.548,
+      "f1": 0.6157,
+      "accuracy": 0.9431,
+      "flagged": 195,
+      "missed": 113
+    },
+    "0.8": {
+      "precision": 0.7284,
+      "recall": 0.472,
+      "f1": 0.5728,
+      "accuracy": 0.9415,
+      "flagged": 162,
+      "missed": 132
+    },
+    "0.9": {
+      "precision": 0.7967,
+      "recall": 0.392,
+      "f1": 0.5255,
+      "accuracy": 0.9411,
+      "flagged": 123,
+      "missed": 152
+    }
+  },
+  "features": {
+    "fingerprint_bits": 1024,
+    "fingerprint_radius": 2,
+    "drug_descriptors": 7,
+    "protein_aac": 20,
+    "protein_dipeptide": 400,
+    "protein_length": 1,
+    "total": 1452
+  },
+  "regimes": {
+    "warm": {
+      "roc_auc": 0.9259,
+      "pr_auc": 0.6639,
+      "thresholds": {
+        "0.1": {
+          "precision": 0.3532,
+          "recall": 0.852,
+          "f1": 0.4994,
+          "accuracy": 0.858,
+          "flagged": 603,
+          "missed": 37
+        },
+        "0.2": {
+          "precision": 0.4582,
+          "recall": 0.768,
+          "f1": 0.574,
+          "accuracy": 0.9052,
+          "flagged": 419,
+          "missed": 58
+        },
+        "0.3": {
+          "precision": 0.5351,
+          "recall": 0.732,
+          "f1": 0.6182,
+          "accuracy": 0.9248,
+          "flagged": 342,
+          "missed": 67
+        },
+        "0.4": {
+          "precision": 0.5839,
+          "recall": 0.724,
+          "f1": 0.6464,
+          "accuracy": 0.9341,
+          "flagged": 310,
+          "missed": 69
+        },
+        "0.5": {
+          "precision": 0.6183,
+          "recall": 0.648,
+          "f1": 0.6328,
+          "accuracy": 0.9375,
+          "flagged": 262,
+          "missed": 88
+        },
+        "0.6": {
+          "precision": 0.6804,
+          "recall": 0.596,
+          "f1": 0.6354,
+          "accuracy": 0.9431,
+          "flagged": 219,
+          "missed": 101
+        },
+        "0.7": {
+          "precision": 0.7026,
+          "recall": 0.548,
+          "f1": 0.6157,
+          "accuracy": 0.9431,
+          "flagged": 195,
+          "missed": 113
+        },
+        "0.8": {
+          "precision": 0.7284,
+          "recall": 0.472,
+          "f1": 0.5728,
+          "accuracy": 0.9415,
+          "flagged": 162,
+          "missed": 132
+        },
+        "0.9": {
+          "precision": 0.7967,
+          "recall": 0.392,
+          "f1": 0.5255,
+          "accuracy": 0.9411,
+          "flagged": 123,
+          "missed": 152
+        }
+      },
+      "split": "warm",
+      "held_out_entities": null,
+      "n_train": 24044,
+      "n_test": 3006,
+      "n_test_binders": 250,
+      "imbalance_ratio": 11.01,
+      "best_iteration": 310
+    },
+    "cold_drug": {
+      "roc_auc": 0.8312,
+      "pr_auc": 0.2256,
+      "thresholds": {
+        "0.1": {
+          "precision": 0.1177,
+          "recall": 0.8811,
+          "f1": 0.2076,
+          "accuracy": 0.5979,
+          "flagged": 1385,
+          "missed": 22
+        },
+        "0.2": {
+          "precision": 0.1626,
+          "recall": 0.827,
+          "f1": 0.2718,
+          "accuracy": 0.735,
+          "flagged": 941,
+          "missed": 32
+        },
+        "0.3": {
+          "precision": 0.1809,
+          "recall": 0.7081,
+          "f1": 0.2882,
+          "accuracy": 0.7909,
+          "flagged": 724,
+          "missed": 54
+        },
+        "0.4": {
+          "precision": 0.1901,
+          "recall": 0.5838,
+          "f1": 0.2869,
+          "accuracy": 0.8264,
+          "flagged": 568,
+          "missed": 77
+        },
+        "0.5": {
+          "precision": 0.2157,
+          "recall": 0.5351,
+          "f1": 0.3075,
+          "accuracy": 0.8559,
+          "flagged": 459,
+          "missed": 86
+        },
+        "0.6": {
+          "precision": 0.2278,
+          "recall": 0.4865,
+          "f1": 0.3103,
+          "accuracy": 0.8707,
+          "flagged": 395,
+          "missed": 95
+        },
+        "0.7": {
+          "precision": 0.2277,
+          "recall": 0.427,
+          "f1": 0.297,
+          "accuracy": 0.8791,
+          "flagged": 347,
+          "missed": 106
+        },
+        "0.8": {
+          "precision": 0.2098,
+          "recall": 0.3243,
+          "f1": 0.2548,
+          "accuracy": 0.8866,
+          "flagged": 286,
+          "missed": 125
+        },
+        "0.9": {
+          "precision": 0.1892,
+          "recall": 0.227,
+          "f1": 0.2064,
+          "accuracy": 0.8956,
+          "flagged": 222,
+          "missed": 143
+        }
+      },
+      "split": "cold_drug",
+      "held_out_entities": 7,
+      "n_train": 23868,
+      "n_test": 3094,
+      "n_test_binders": 185,
+      "imbalance_ratio": 10.51,
+      "best_iteration": 86
+    },
+    "cold_protein": {
+      "roc_auc": 0.88,
+      "pr_auc": 0.6254,
+      "thresholds": {
+        "0.1": {
+          "precision": 0.2761,
+          "recall": 0.81,
+          "f1": 0.4119,
+          "accuracy": 0.7732,
+          "flagged": 880,
+          "missed": 57
+        },
+        "0.2": {
+          "precision": 0.3777,
+          "recall": 0.7467,
+          "f1": 0.5017,
+          "accuracy": 0.8546,
+          "flagged": 593,
+          "missed": 76
+        },
+        "0.3": {
+          "precision": 0.4568,
+          "recall": 0.6867,
+          "f1": 0.5486,
+          "accuracy": 0.8892,
+          "flagged": 451,
+          "missed": 94
+        },
+        "0.4": {
+          "precision": 0.5371,
+          "recall": 0.6267,
+          "f1": 0.5785,
+          "accuracy": 0.9105,
+          "flagged": 350,
+          "missed": 112
+        },
+        "0.5": {
+          "precision": 0.6,
+          "recall": 0.6,
+          "f1": 0.6,
+          "accuracy": 0.9216,
+          "flagged": 300,
+          "missed": 120
+        },
+        "0.6": {
+          "precision": 0.6537,
+          "recall": 0.56,
+          "f1": 0.6032,
+          "accuracy": 0.9278,
+          "flagged": 257,
+          "missed": 132
+        },
+        "0.7": {
+          "precision": 0.6968,
+          "recall": 0.5133,
+          "f1": 0.5912,
+          "accuracy": 0.9304,
+          "flagged": 221,
+          "missed": 146
+        },
+        "0.8": {
+          "precision": 0.7287,
+          "recall": 0.4567,
+          "f1": 0.5615,
+          "accuracy": 0.9301,
+          "flagged": 188,
+          "missed": 163
+        },
+        "0.9": {
+          "precision": 0.8244,
+          "recall": 0.36,
+          "f1": 0.5012,
+          "accuracy": 0.9297,
+          "flagged": 131,
+          "missed": 192
+        }
+      },
+      "split": "cold_protein",
+      "held_out_entities": 45,
+      "n_train": 24004,
+      "n_test": 3060,
+      "n_test_binders": 300,
+      "imbalance_ratio": 11.3,
+      "best_iteration": 162
+    }
+  },
+  "notes": "Warm, cold-drug and cold-protein models trained with identical hyperparameters and features in a single run, so the regime metrics are directly comparable. The deployed model is the warm one; the cold metrics describe how it is expected to behave on submissions outside the training distribution."
+}

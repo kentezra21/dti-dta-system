@@ -1,0 +1,186 @@
+{
+  "model": "DeepDTA-style 1D CNN",
+  "framework": "pytorch",
+  "task": "drug-target affinity regression (pKd)",
+  "dataset": "Davis",
+  "smiles_representation": "RDKit canonical (Chem.MolToSmiles)",
+  "split": "warm (random, stratified on binarised pKd >= 7, random_state=42)",
+  "split_sizes": {
+    "train": 24044,
+    "val": 3006,
+    "test": 3006
+  },
+  "architecture": {
+    "embedding": 128,
+    "base_filters": 32,
+    "drug_kernels": [
+      4,
+      6,
+      8
+    ],
+    "protein_kernels": [
+      4,
+      8,
+      12
+    ],
+    "fc": [
+      1024,
+      1024,
+      512,
+      1
+    ],
+    "dropout": 0.2,
+    "fc_dropout_final": 0.1
+  },
+  "encoding": {
+    "max_smiles_length": 85,
+    "max_protein_length": 1200,
+    "smiles_vocab": {
+      "#": 1,
+      "%": 2,
+      ")": 3,
+      "(": 4,
+      "+": 5,
+      "-": 6,
+      ".": 7,
+      "1": 8,
+      "0": 9,
+      "3": 10,
+      "2": 11,
+      "5": 12,
+      "4": 13,
+      "7": 14,
+      "6": 15,
+      "9": 16,
+      "8": 17,
+      "=": 18,
+      "A": 19,
+      "C": 20,
+      "B": 21,
+      "E": 22,
+      "D": 23,
+      "G": 24,
+      "F": 25,
+      "I": 26,
+      "H": 27,
+      "K": 28,
+      "M": 29,
+      "L": 30,
+      "O": 31,
+      "N": 32,
+      "P": 33,
+      "S": 34,
+      "R": 35,
+      "U": 36,
+      "T": 37,
+      "W": 38,
+      "V": 39,
+      "Y": 40,
+      "[": 41,
+      "Z": 42,
+      "]": 43,
+      "_": 44,
+      "a": 45,
+      "c": 46,
+      "b": 47,
+      "e": 48,
+      "d": 49,
+      "g": 50,
+      "f": 51,
+      "i": 52,
+      "h": 53,
+      "m": 54,
+      "l": 55,
+      "o": 56,
+      "n": 57,
+      "s": 58,
+      "r": 59,
+      "u": 60,
+      "t": 61,
+      "y": 62
+    },
+    "protein_vocab": {
+      "A": 1,
+      "C": 2,
+      "B": 3,
+      "E": 4,
+      "D": 5,
+      "G": 6,
+      "F": 7,
+      "I": 8,
+      "H": 9,
+      "K": 10,
+      "M": 11,
+      "L": 12,
+      "O": 13,
+      "N": 14,
+      "Q": 15,
+      "P": 16,
+      "S": 17,
+      "R": 18,
+      "U": 19,
+      "T": 20,
+      "W": 21,
+      "V": 22,
+      "Y": 23,
+      "X": 24,
+      "Z": 25
+    }
+  },
+  "training": {
+    "optimiser": "Adam",
+    "lr": 0.001,
+    "weight_decay": 1e-05,
+    "batch_size": 256,
+    "loss": "weighted MSE",
+    "sample_weight_measured": 2.5,
+    "sample_weight_censored": 1.0,
+    "lr_schedule": "ReduceLROnPlateau(factor=0.5, patience=8)",
+    "selection_criterion": "weighted validation MSE",
+    "early_stopping_patience": 30
+  },
+  "metrics": {
+    "mse": 0.220250079850937,
+    "rmse": 0.4693080862833465,
+    "mae": 0.24592657591890027,
+    "ci": 0.9008756085142451
+  },
+  "stratified": {
+    "censored": {
+      "n": 2090,
+      "mse": 0.08450471787535557,
+      "mae": 0.12190543795316414,
+      "baseline_mse": 0.2021392110541407
+    },
+    "middle": {
+      "n": 666,
+      "mse": 0.3333555523815389,
+      "mae": 0.4454163665754733,
+      "baseline_mse": 0.5265629712907036
+    },
+    "binders": {
+      "n": 250,
+      "mse": 1.0537683271452742,
+      "mae": 0.7513024870033437,
+      "baseline_mse": 6.753604287285763
+    }
+  },
+  "affinity_confusion": {
+    "false_negatives_at_7": 91,
+    "false_positives_at_7": 42,
+    "n_true_binders": 250
+  },
+  "baseline": {
+    "predictor": "training mean pKd",
+    "value": 5.449598944676409,
+    "mse": 0.8188832208264152,
+    "mae": 0.6487929472198091,
+    "ci": 0.5
+  },
+  "pkd_range": {
+    "min": 5.0,
+    "max": 10.795880017344075,
+    "censored_at_5_fraction": 0.6964000532339633
+  },
+  "notes": "Drug SMILES are canonicalised with RDKit before encoding so that the training representation matches the one produced by the deployed system's input validator. Measured affinities are weighted 2.5x against detection-limit censored pairs, which constitute the majority of the dataset."
+}
