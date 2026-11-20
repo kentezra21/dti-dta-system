@@ -86,7 +86,11 @@ def encode(text, charset, maxlen):
 def predict_affinity(smiles_list, sequence):
     """Return predicted pKd for each compound against one protein.
 
-    Returns a list of floats in the same order as smiles_list.
+    Returns a list the same length and order as smiles_list. An entry is
+    None where the compound is longer than the window the model was
+    trained to read: encode() would otherwise discard the tail of the
+    string and the model would score a fragment of the molecule without
+    anything indicating that it had done so.
     """
     model, meta = load_dta_model()
     enc = meta['encoding']
@@ -95,9 +99,25 @@ def predict_affinity(smiles_list, sequence):
     max_smi = enc['max_smiles_length']
     max_seq = enc['max_protein_length']
 
-    d = np.stack([encode(s, smi_vocab, max_smi) for s in smiles_list])
-    p = np.tile(encode(sequence, prot_vocab, max_seq), (len(smiles_list), 1))
+    scorable = [i for i, s in enumerate(smiles_list) if len(s) <= max_smi]
+    results = [None] * len(smiles_list)
+    if not scorable:
+        return results
+
+    d = np.stack([encode(smiles_list[i], smi_vocab, max_smi)
+                  for i in scorable])
+    p = np.tile(encode(sequence, prot_vocab, max_seq), (len(scorable), 1))
 
     with torch.no_grad():
         out = model(torch.from_numpy(d), torch.from_numpy(p))
-    return [float(v) for v in np.atleast_1d(out.numpy())]
+    values = np.atleast_1d(out.numpy())
+
+    for position, index in enumerate(scorable):
+        results[index] = float(values[position])
+    return results
+
+
+def affinity_window():
+    """Longest compound string the affinity model can read, in characters."""
+    _, meta = load_dta_model()
+    return meta['encoding']['max_smiles_length']

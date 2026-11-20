@@ -69,7 +69,10 @@ def validate_fasta(raw):
     label = name if name else "sequence"
     msg = f"Valid: {label}, {len(seq)} residues."
     if ambiguous:
-        msg += f" Contains ambiguity codes: {', '.join(ambiguous)}."
+        n_ambiguous = sum(1 for c in seq if c in AMBIGUOUS)
+        msg += (f" Contains {n_ambiguous} ambiguity code(s) "
+                f"({', '.join(ambiguous)}), which are ignored during feature "
+                f"extraction; {len(seq) - n_ambiguous} residues will be used.")
 
     return True, seq, msg
 

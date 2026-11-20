@@ -1,44 +1,88 @@
-"""
-Feature extraction for the DTI model.
+"""Feature extraction for the DTI model.
+
 MUST produce features identical to those used during training.
-Drug:    1024 Morgan bits + 7 descriptors        = 1031
-Protein: 20 AAC + 400 dipeptide + 1 length       =  421
-Combined (drug first, then protein)              = 1452
+
+Compound: RDKit molecular descriptors, selected and ordered by the
+          names recorded in model_metadata.json         = 217
+Protein:  20 amino acid composition + 400 dipeptide + 1 length =  421
+Combined (compound first, then protein)                        = 638
+
+Descriptors are used in place of a Morgan fingerprint because the
+fingerprint model was found to memorise the training compounds: it fitted
+them well and generalised poorly to compounds it had not seen. Continuous
+physicochemical properties transfer across chemistry in a way that sparse
+substructure bits do not.
+
+The descriptor names are read from the model metadata rather than
+hard-coded, because RDKit's descriptor list changes between versions. A
+name the installed RDKit does not provide raises an error here rather
+than silently producing a different feature vector.
 """
+
+import json
+import os
 
 import numpy as np
 from rdkit import Chem
-from rdkit.Chem import AllChem, Descriptors
+from rdkit.Chem import Descriptors
 from rdkit import RDLogger
 
 RDLogger.DisableLog('rdApp.*')
 
-N_BITS = 1024
-RADIUS = 2
+MODEL_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'models')
+
+# Beyond this a float64 descriptor value overflows when cast to float32
+# and becomes infinity, which the model rejects. Ipc is the usual culprit.
+F32_LIMIT = 1e30
 
 AA = "ACDEFGHIKLMNPQRSTVWY"
 AA_IDX = {a: i for i, a in enumerate(AA)}
 DIPEPTIDES = [a + b for a in AA for b in AA]
 DI_IDX = {d: i for i, d in enumerate(DIPEPTIDES)}
 
+_DESC_FN = dict(Descriptors._descList)
+_names = None
+
+
+def descriptor_names():
+    """The descriptor names the deployed model was trained on, in order."""
+    global _names
+    if _names is not None:
+        return _names
+    path = os.path.join(MODEL_DIR, 'model_metadata.json')
+    with open(path) as f:
+        meta = json.load(f)
+    names = meta.get('features', {}).get('descriptor_names')
+    if not names:
+        raise RuntimeError(
+            f"{path} does not record descriptor_names. It predates the "
+            f"descriptor-based model and does not match this code.")
+    missing = [n for n in names if n not in _DESC_FN]
+    if missing:
+        raise RuntimeError(
+            f"This RDKit build does not provide {len(missing)} descriptor(s) "
+            f"the model was trained on: {missing[:5]}. Install the version "
+            f"recorded in the metadata, or retrain.")
+    _names = names
+    return _names
+
 
 def drug_features(smiles):
-    """1031 features for one compound, or None if unparseable."""
+    """One descriptor vector for a compound, or None if unparseable."""
     mol = Chem.MolFromSmiles(smiles)
     if mol is None:
         return None
-    fp = AllChem.GetMorganFingerprintAsBitVect(mol, radius=RADIUS, nBits=N_BITS)
-    props = [
-        Descriptors.MolWt(mol),
-        Descriptors.MolLogP(mol),
-        Descriptors.NumHDonors(mol),
-        Descriptors.NumHAcceptors(mol),
-        Descriptors.TPSA(mol),
-        Descriptors.NumRotatableBonds(mol),
-        Descriptors.RingCount(mol),
-    ]
-    return np.concatenate([np.array(fp, dtype=np.float32),
-                           np.array(props, dtype=np.float32)])
+    out = []
+    for name in descriptor_names():
+        try:
+            value = float(_DESC_FN[name](mol))
+        except Exception:
+            value = 0.0
+        if not np.isfinite(value):
+            value = 0.0
+        out.append(max(min(value, F32_LIMIT), -F32_LIMIT))
+    return np.asarray(out, dtype=np.float32)
 
 
 def protein_features(seq):
@@ -64,9 +108,10 @@ def protein_features(seq):
 
 
 def build_pair_matrix(smiles_list, sequence):
-    """
-    Returns (X, kept_smiles). One row per compound, all against one protein.
-    Drug features first, then protein features — same order as training.
+    """Returns (X, kept_smiles).
+
+    One row per compound, all against one protein. Compound features
+    first, then protein features, matching the order used in training.
     """
     pf = protein_features(sequence)
     if pf is None:
@@ -82,4 +127,6 @@ def build_pair_matrix(smiles_list, sequence):
     if not rows:
         raise ValueError("No valid compounds to featurise.")
 
-    return np.vstack(rows).astype(np.float32), kept
+    X = np.vstack(rows).astype(np.float32)
+    X = np.nan_to_num(X, nan=0.0, posinf=F32_LIMIT, neginf=-F32_LIMIT)
+    return X, kept

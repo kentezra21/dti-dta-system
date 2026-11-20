@@ -40,6 +40,36 @@ METRIC_SOURCE = {
     'cold_both': 'cold_drug',
 }
 
+# The two models answer the same question by different routes: the
+# interaction model classifies, the affinity model regresses and is read
+# against the same chemical threshold used to label the training data.
+# Where they part company the user is told, rather than being left to
+# notice it by comparing two columns.
+BINDING_PKD = 7.0
+
+AGREEMENT_NOTE = {
+    'Both: binds': "Both models call this a binder.",
+    'Both: no': "Neither model calls this a binder.",
+    'Interaction only': "Flagged by the interaction model, but the affinity "
+                        "model places it below the binding threshold.",
+    'Affinity only': "The affinity model places it above the binding "
+                     "threshold, but the interaction model does not flag it.",
+    'Not assessed': "No affinity estimate, so the two cannot be compared.",
+}
+
+
+def agreement_label(flagged, predicted_pkd):
+    """Where the interaction and affinity models stand on one pair."""
+    if predicted_pkd is None:
+        return 'Not assessed'
+    affinity_binder = predicted_pkd >= BINDING_PKD
+    if flagged and affinity_binder:
+        return 'Both: binds'
+    if not flagged and not affinity_binder:
+        return 'Both: no'
+    return 'Interaction only' if flagged else 'Affinity only'
+
+
 REGIME_NOTE = {
     'warm': "Both the compound and the target appeared in training.",
     'cold_drug': "This compound was not in the training data. Reported "
@@ -56,6 +86,36 @@ REGIME_NOTE = {
 
 def _norm_seq(seq):
     return ''.join(seq.split()).upper()
+
+
+def calibrate(probabilities, meta):
+    """Map raw model scores to calibrated probabilities.
+
+    The classifier is trained with the positive class weighted against an
+    eleven to one imbalance, which inflates its raw scores: a raw 0.55
+    did not mean a 55 per cent chance. Platt scaling, fitted on the
+    validation fold at training time and stored as two parameters in the
+    metadata, corrects that. The transformation is monotonic, so every
+    ranking and every area under a curve is unchanged; what changes is
+    that the number now means what a reader assumes it means.
+    """
+    block = (meta or {}).get('calibration')
+    if not block or 'A' not in block or 'B' not in block:
+        return probabilities
+    p = np.clip(np.asarray(probabilities, dtype=np.float64), 1e-6, 1 - 1e-6)
+    z = block['A'] * np.log(p / (1.0 - p)) + block['B']
+    return 1.0 / (1.0 + np.exp(-z))
+
+
+def calibration_note():
+    """One line on whether reported probabilities are calibrated."""
+    _, meta, _ = load_model()
+    block = meta.get('calibration')
+    if not block:
+        return None
+    return (f"Probabilities are calibrated by {block.get('method', 'scaling')} "
+            f"fitted on the validation fold, so a reported value is an "
+            f"estimated likelihood rather than a ranking score.")
 
 
 def load_model():
@@ -146,7 +206,10 @@ def regime_metrics(regime, threshold):
         'flagged': th['flagged'],
         'missed': th['missed'],
         'roc_auc': block['roc_auc'],
+        'roc_auc_sd': block.get('roc_auc_sd'),
         'pr_auc': block['pr_auc'],
+        'pr_auc_sd': block.get('pr_auc_sd'),
+        'evaluation': block.get('evaluation'),
         'n_test': block['n_test'],
         'n_test_binders': block['n_test_binders'],
         'held_out_entities': block.get('held_out_entities'),
@@ -173,13 +236,20 @@ def recommended_threshold(regime):
     return float(best[0]), best[1]['f1']
 
 
-def predict_pairs(smiles_list, sequence, threshold=0.3, sort_by='affinity'):
+def predict_pairs(smiles_list, sequence, threshold=0.3, sort_by='affinity',
+                  names=None, target_name=None):
     """Run FR2 and FR3 over every compound, rank them (FR4), and tag each
     row with its evaluation regime (FR6).
+
+    ``names`` maps a canonical SMILES string to the display name the user
+    submitted it under; compounds absent from the map fall back to their
+    position in the submission. ``target_name`` is the display name of the
+    protein, recovered from a FASTA header where one was supplied.
 
     Returns (results, skipped, context).
     """
     model, meta, training = load_model()
+    names = names or {}
 
     X, kept = build_pair_matrix(smiles_list, sequence)
     if X.shape[1] != meta['features']['total']:
@@ -187,7 +257,7 @@ def predict_pairs(smiles_list, sequence, threshold=0.3, sort_by='affinity'):
             f"Feature mismatch: built {X.shape[1]}, model expects "
             f"{meta['features']['total']}. Check features.py.")
 
-    probs = model.predict_proba(X)[:, 1]
+    probs = calibrate(model.predict_proba(X)[:, 1], meta)
 
     pkds = None
     if affinity_available():
@@ -207,15 +277,20 @@ def predict_pairs(smiles_list, sequence, threshold=0.3, sort_by='affinity'):
         else:
             regime = 'cold_both'
 
+        pkd = (float(pkds[i])
+               if pkds is not None and pkds[i] is not None else None)
+        flagged = bool(probs[i] >= threshold)
         results.append({
+            'name': names.get(smi, f"Compound {i + 1}"),
             'smiles': smi,
             'probability': float(probs[i]),
-            'interaction': bool(probs[i] >= threshold),
+            'interaction': flagged,
             'in_training_set': drug_known,
             'target_known': target_known,
             'regime': regime,
             'regime_label': REGIME_LABEL[regime],
-            'predicted_pkd': float(pkds[i]) if pkds is not None else None,
+            'predicted_pkd': pkd,
+            'agreement': agreement_label(flagged, pkd),
         })
 
     key = {
@@ -236,10 +311,17 @@ def predict_pairs(smiles_list, sequence, threshold=0.3, sort_by='affinity'):
     context = {
         'target_known': target_known,
         'target_names': target_names,
+        'target_name': target_name,
         'sequence_length': len(_norm_seq(sequence)),
         'regimes_present': present,
         'regime_counts': {g: sum(1 for r in results if r['regime'] == g)
                           for g in present},
+        'agreement_counts': {lbl: sum(1 for r in results
+                                      if r['agreement'] == lbl)
+                             for lbl in ('Both: binds', 'Both: no',
+                                         'Interaction only', 'Affinity only',
+                                         'Not assessed')
+                             if any(r['agreement'] == lbl for r in results)},
         'metrics': {g: regime_metrics(g, threshold) for g in present},
         'recommended': {g: recommended_threshold(g) for g in present},
         'threshold': float(threshold),
